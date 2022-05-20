@@ -286,4 +286,4 @@ def setup(bot):
 
 bot = commands.Bot()
 setup(bot)
-bot.run('REMOVED_EXPOSED_CREDENTIAL')
+bot.run(helium)
