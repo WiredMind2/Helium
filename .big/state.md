@@ -1,38 +1,39 @@
 # /big state
 
-**GOAL**: Produce a complete, prioritized audit of Helium under docs/audit/ (documentation only, no product fixes)
-**Mode**: serial (hub-only write; parallel analysis merged into hub)
-**Hub worktree**: `/home/william/Documents/helium/.worktrees/full-codebase-audit`
-**Hub branch**: `big/full-codebase-audit`
+**GOAL**: Implement all 95 audit findings (pragmatic L-effort closures per plan)
+**Mode**: serial (with parallel where noted)
+**Hub worktree**: `/home/william/Documents/helium/.worktrees/implement-audit-fixes`
+**Hub branch**: `big/implement-audit-fixes`
 **Worker model**: `composer-2.5-fast`
 **Max parallel**: 4
-**Iterations**: 1 / 15
-**Criteria checked**: 8 / 8
+**Iterations**: 0 / 15
+**Criteria checked**: 0 / 9
 
 ## Acceptance criteria
-- [x] Hub worktree exists on `big/full-codebase-audit` with `.big/state.md`
-- [x] `docs/audit/README.md` has executive summary + severity legend + links to all sections
-- [x] All 8 section files exist and cover their scope with concrete file paths
-- [x] Every finding has ID, severity, location, recommended fix, effort
-- [x] `PRIORITIZED-BACKLOG.md` lists all P0–P2 items ordered for a later implement run
-- [x] No application/runtime code changes except audit docs under `docs/audit/` and `.big/`
-- [x] Hub-final verifier PASS: full sweep coverage, no empty sections, backlog complete
+- [ ] Every finding ID P1–P4 has a closure (code change, config, test, doc, or explicit duplicate-of)
+- [ ] Confirmed P1 bugs fixed: QUAL-003/004/005/014/015, SEC-002/005, STACK-002
+- [ ] Levels + choice polls persist across restart (atomic JSON)
+- [ ] `requirements.txt` pinned + missing deps; `.dockerignore`; `.gitignore` includes `venv/`, `.worktrees/`
+- [ ] Minimal `tests/` pass; CI workflow runs lint+test; root `README.md` exists
+- [ ] Env-based secrets supported (with fallback to `token_secret.py` for local compat)
+- [ ] No secrets committed; `token_secret.py` contents never in git
+- [ ] Backlog/README audit docs updated with DONE status
+- [ ] Hub-final verifier PASS
 
 ## Work units
 | # | Title | Mode | Branch | Worktree | Ownership | Status |
 |---|-------|------|--------|----------|-----------|--------|
-| 1 | Stack & dependencies | serial | big/full-codebase-audit | hub | `docs/audit/01-stack-and-deps.md` | pass |
-| 2 | Security & secrets | serial | big/full-codebase-audit | hub | `docs/audit/02-security-and-secrets.md` | pass |
-| 3 | Architecture | serial | big/full-codebase-audit | hub | `docs/audit/03-architecture.md` | pass |
-| 4 | Code quality | serial | big/full-codebase-audit | hub | `docs/audit/04-code-quality.md` | pass |
-| 5 | Plugins deep-dive | serial | big/full-codebase-audit | hub | `docs/audit/05-plugins.md` | pass |
-| 6 | Ops / Docker / deploy | serial | big/full-codebase-audit | hub | `docs/audit/06-ops-docker-deploy.md` | pass |
-| 7 | Tests / CI / tooling | serial | big/full-codebase-audit | hub | `docs/audit/07-tests-ci-tooling.md` | pass |
-| 8 | Dead code & hygiene | serial | big/full-codebase-audit | hub | `docs/audit/08-dead-code-and-hygiene.md` | pass |
-| 9 | Index + prioritized backlog | serial | big/full-codebase-audit | hub | `docs/audit/README.md`, `PRIORITIZED-BACKLOG.md` | pass |
+| 1 | Sprint A runtime bugs | serial | big/implement-audit-fixes | hub | `classes.py`, `bot_events.py`, `bot_plugins/bot_random.py`, `bot_plugins/bot_admin.py`, `bot_plugins/bot_moderation.py` (partial) | pending |
+| 2 | Persistence | serial | big/implement-audit-fixes | hub | `helium.py`, `bot_plugins/bot_levels.py`, `bot_plugins/bot_choice.py` | pending |
+| 3 | Security & secrets | serial | big/implement-audit-fixes | hub | security-related core + plugins (see unit-3.md) | pending |
+| 4 | Stack, Docker, ops | shard | big/implement-audit-fixes | hub | `requirements.txt`, `Dockerfile`, `docker-compose.yml`, `run.sh`, `start.sh`, `.dockerignore`, `.gitignore`, `log_formatter.py` | pending |
+| 5 | Plugins & architecture | serial | big/implement-audit-fixes | hub | `bot_plugins/**`, `helium.py` (manifest/registry) | pending |
+| 6 | Tests, CI, docs | shard | big/implement-audit-fixes | hub | `tests/`, `.github/`, `README.md`, `pyproject.toml` | pending |
+| 7 | P3/P4 hygiene + backlog DONE | serial | big/implement-audit-fixes | hub | repo-wide touch-up + `docs/audit/PRIORITIZED-BACKLOG.md` | pending |
 
 ## Open items
-- (none)
+- Units 2–3 both touch `helium.py` — run serial on hub per plan
+- SQLite migration and full mixin elimination deferred (document residual)
 
 ## Cheat log
 - (none)

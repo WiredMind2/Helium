@@ -1,0 +1,10 @@
+services:
+  helium:
+    build: .
+    restart: unless-stopped
+    volumes:
+      - ./logs:/app/logs
+      - ./bot_settings:/app/bot_settings
+      - ./token_secret.py:/app/token_secret.py:ro
+    environment:
+      TZ: UTC
