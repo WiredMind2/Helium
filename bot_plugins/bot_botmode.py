@@ -36,6 +36,10 @@ class Bot_mode:
 		):
 		"Bot mode: everyone get a 'bot' tag next to their name:\n > .bot on/off/status"
 
+		if not self.is_admin(ctx.author):
+			await ctx.respond('This command is for admins only!')
+			return
+
 		c_id = ctx.channel.id
 
 		if mode == 'on':
@@ -83,6 +87,10 @@ class Bot_mode:
 		):
 		"While in bot mode, allow you to talk as someone else:\n > .swap @user"
 
+		if not self.is_admin(ctx.author):
+			await ctx.respond('This command is for admins only!')
+			return
+
 		if ctx.channel.id not in self.bot_mode:
 			await ctx.respond('You must activate bot mode first!')
 			return
@@ -91,7 +99,7 @@ class Bot_mode:
 			if ctx.message is not None:
 				try:
 					await ctx.message.delete()
-				except:
+				except discord.HTTPException:
 					pass
 
 		if user is None:
@@ -107,6 +115,9 @@ class Bot_mode:
 
 		if msg.author.bot:
 			return
+
+		if msg.author.id in self.swaped_users and not self.is_admin(msg.author):
+			del self.swaped_users[msg.author.id]
 
 		if len(msg.attachments) > 0:
 			return

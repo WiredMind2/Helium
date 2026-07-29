@@ -24,6 +24,13 @@ class Reaction_Choice:
 
 		if not hasattr(self, 'choices_data'):
 			self.choices_data = {}
+		else:
+			# Coerce message-id keys after JSON load (defense in depth).
+			self.choices_data = {
+				int(mid): data for mid, data in self.choices_data.items()
+			}
+			if self.choices_data:
+				logger.info('Restored %d reaction choice polls', len(self.choices_data))
 
 		return txt_cmds, events
 

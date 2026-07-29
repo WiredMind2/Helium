@@ -85,11 +85,28 @@ class Role_Data:
 		self.save_rank_data()
 
 	def find_ranks_ids(self):
-		name_by_id = {role['name']: role['rank'] for role in self.guild_rank_data}
+		"""Build rank -> Discord role_id map from per-guild JSON, then name fallback."""
 		self.ranks_ids = {}
+		for entry in self.guild_rank_data:
+			role_id = entry.get('role_id')
+			if role_id is not None:
+				self.ranks_ids[entry['rank']] = int(role_id)
+
+		name_by_rank = {role['name']: role['rank'] for role in self.guild_rank_data}
 		for role in self.guild.roles:
-			if role.name in name_by_id:
-				self.ranks_ids[name_by_id[role.name]] = role.id
+			rank_key = name_by_rank.get(role.name)
+			if rank_key is not None and rank_key not in self.ranks_ids:
+				self.ranks_ids[rank_key] = role.id
+
+	def set_rank_role_id(self, rank_key, role_id):
+		"""Persist a Discord role ID for a rank in guild JSON (ARCH-010)."""
+		role_id = int(role_id)
+		self.ranks_ids[rank_key] = role_id
+		for entry in self.guild_rank_data:
+			if entry['rank'] == rank_key:
+				entry['role_id'] = role_id
+				self.save_rank_data()
+				return
 
 	def find_ranks_perms(self):
 		self.perms = {}

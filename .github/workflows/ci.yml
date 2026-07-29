@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main, "big/**"]
+  pull_request:
+
+jobs:
+  lint-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements.lock
+            requirements-dev.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+          pip install --no-deps googletrans==4.0.0rc1
+
+      - name: Ruff check
+        run: ruff check helium.py bot_events.py classes.py log_formatter.py tests/ bot_plugins/manifest.py
+
+      - name: Mypy (core modules, non-blocking)
+        continue-on-error: true
+        run: mypy
+
+      - name: Pytest
+        env:
+          DISCORD_TOKEN: ""
+          HELIUM_SUPER_ADMIN: "0"
+        run: pytest -q
+
+      - name: pip-audit
+        continue-on-error: true
+        run: pip-audit -r requirements.lock
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Docker build
+        run: docker build -t helium:ci .

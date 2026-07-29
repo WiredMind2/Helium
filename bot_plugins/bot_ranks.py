@@ -4,6 +4,7 @@ import asyncio
 import io
 import json
 import logging
+import os
 from math import sqrt
 
 import discord
@@ -26,39 +27,6 @@ class Role_Management():
 			self.generate_roles: ['generate_roles'],
 			self.register_roles: ['register_role'],
 			self.roles: ['roles', 'ranks'],
-		}
-
-		# TODO - Use some kind of customisable server-specific database
-		self.ranks_ids = {
-			29: 977260499320324176, # warden
-			28: 977260329027375214, # wither
-			27: 977260419502731295, # ender dragon
-			26: 977260008305737809, # shulker
-			25: 977259295278264370, # enderman
-			24: 977259286352756746, # wither skeleton
-			23: 977259281009246298, # ghast
-			22: 977259276596805632, # blaze
-			21: 977259290794537050, # magma cube
-			20: 977259272033407037, # piglin
-			19: 977259267482599494, # guardian
-			18: 977259179137957951, # phantom
-			17: 977259004193562656, # creeper AWH MEN
-			16: 977258836865990716, # skeleton
-			15: 977258724160856136, # zombie
-			14: 974231330705534996, # ender egg
-			13: 974231044209385502, # beacon
-			12: 976014698971529228, # nether star
-			11: 839779416326537237, # emerald
-			10: 878564206025248788, # netherite
-			9: 839779276924649472, # diamond
-			8: 974004158355079228, # amethyst
-			7: 839771240066580500, # gold
-			6: 839771165144121364, # redstone
-			5: 839771065366347777, # lapis
-			4: 839771007656001546, # iron
-			3: 917778148798648321, # copper
-			2: 839770919039402004, # coal
-			1: 917774707049254982 # dirt
 		}
 
 		return txt_cmds
@@ -270,18 +238,34 @@ class Role_Management():
 		img.show()
 
 	@classmethod
+	def resolve_font_path(cls, fontname="comicbd.ttf"):
+		bundled = os.path.join(os.path.dirname(__file__), 'ranks', 'fonts', fontname)
+		if os.path.isfile(bundled):
+			return bundled
+		if os.path.isfile(fontname):
+			return fontname
+		dejavu = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
+		if os.path.isfile(dejavu):
+			return dejavu
+		return None
+
+	@classmethod
 	def get_fontsize(self, fontname, txt, size, factor):
+		font_path = self.resolve_font_path(fontname)
+		if font_path is None:
+			return ImageFont.load_default()
+
 		max_x, max_y = (size[0] * factor[0], size[1] * factor[1])
 		fontsize = 1
-		font = ImageFont.truetype(fontname, fontsize)
+		font = ImageFont.truetype(font_path, fontsize)
 		txt_size = font.getsize(txt)
 		while txt_size[0] < max_x and txt_size[1] < max_y:
 			fontsize += 1
-			font = ImageFont.truetype(fontname, fontsize)
+			font = ImageFont.truetype(font_path, fontsize)
 			txt_size = font.getsize(txt)
 		
-		font = ImageFont.truetype(fontname, fontsize-1) # Don't get out of bounds
-		a = font.getsize(txt)
+		font = ImageFont.truetype(font_path, fontsize-1) # Don't get out of bounds
+		font.getsize(txt)
 		return font
 	
 	@classmethod
@@ -343,7 +327,7 @@ class Role_Management():
 		
 		if new_rank is None:
 			# User lvl < 0??
-			logger.warn('Negative level??')
+			logger.warning('Negative level??')
 			return
 
 		new_rank_id = role_data.ranks_ids.get(new_rank, None) # Get the closest existing rank for the required lvl
@@ -355,7 +339,7 @@ class Role_Management():
 		
 		if new_rank_id is None:
 			# No rank <= lvl
-			logger.warn('No rank found!')
+			logger.warning('No rank found!')
 			return
 
 		to_remove = []
@@ -381,7 +365,7 @@ class Role_Management():
 		try:
 			await asyncio.gather(*tasks)
 		except discord.Forbidden:
-			logger.warn(f'Forbidden for user: {member.display_name}')
+			logger.warning(f'Forbidden for user: {member.display_name}')
 		else:
 			if add_role:
 				logger.info(f'{new_role.name}: {member.display_name}, removed: {[r.name for r in to_remove]}')
@@ -494,7 +478,7 @@ class Role_Management():
 			try:
 				await asyncio.gather(*tasks)
 			except discord.Forbidden:
-				logger.warn(f'Forbidden for user: {user.display_name}')
+				logger.warning(f'Forbidden for user: {user.display_name}')
 			else:
 				if add_role:
 					logger.info(f'{new_role.name}: {user.display_name}, removed: {[r.name for r in to_remove]}')
@@ -596,7 +580,7 @@ class Role_Management():
 				
 				await role.edit(**kwargs)
 			except discord.Forbidden as e:
-				logger.warn(f'Forbidden for role: {role.name} - {e}')
+				logger.warning(f'Forbidden for role: {role.name} - {e}')
 			except discord.HTTPException as e:
 				logger.error(f'Error for role: {role.name}, {e}')
 			else:
@@ -632,13 +616,13 @@ class Role_Management():
 		role_id = role.id
 		role_data = Role_Data(ctx.guild)
 		if lvl not in role_data.ranks_ids:
-			role_data.ranks_ids[lvl] = role_id
+			role_data.set_rank_role_id(lvl, role_id)
 			await ctx.respond(f'Role {role.display_name} is now level {lvl}!')
 		else:
 			text = f'Inserted {role.display_name} with level {lvl}!'
 			while lvl in role_data.ranks_ids:
 				next_role_id = role_data.ranks_ids[lvl]
-				role_data.ranks_ids[lvl] = role_id
+				role_data.set_rank_role_id(lvl, role_id)
 				role_id = next_role_id
 				lvl += 1
 			await ctx.respond(text)

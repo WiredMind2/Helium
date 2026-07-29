@@ -60,6 +60,7 @@ class Admin:
 
         if guild is None:
             await ctx.respond(f'Guild with id {id} was not found!')
+            return
 
         try:
             invites = list(map(lambda i: i.code, await guild.invites()))
