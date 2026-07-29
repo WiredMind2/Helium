@@ -1,5 +1,4 @@
 
-import base64
 import io
 import discord
 import logging
@@ -18,7 +17,7 @@ class ImageGenerator(OpenAI):
 		}
 
 		return txt_cmds
-	
+
 	@discord.option(
 		"description",
 		description="A description of the image",
@@ -32,12 +31,12 @@ class ImageGenerator(OpenAI):
 	)
 	@discord.option(
 		"size",
-		description="The size of the generated images",
+		description="The size of the generated images (legacy sizes map to 1024x1024)",
 		choices=[256, 512, 1024]
 	)
-	async def create_image(self, 
-		ctx, 
-		description : str,
+	async def create_image(self,
+		ctx,
+		description: str,
 		amount: int = 1,
 		size: int = 256
 		):
@@ -49,10 +48,9 @@ class ImageGenerator(OpenAI):
 			data = await self.image_prompt(description, n=amount, size=size)
 
 			if len(data) == 0:
-				await ctx.respond('No image were generated, please try a different description')
+				await ctx.respond('No images were generated, please try a different description')
+				return
 
-			print(data)
-			
 			embeds = [{
 				"type": "rich",
 				"title": "Here's your image!" if amount == 1 else f"Here are your {amount} images!",
@@ -77,8 +75,8 @@ class ImageGenerator(OpenAI):
 			embeds = [discord.Embed.from_dict(e) for e in embeds]
 			await ctx.respond(embeds=embeds)
 		except Exception as e:
-			logger.warn(f'Error while generating image from prompt: {description}: {e}')
-			await ctx.respond('There has been an error generating the image')
+			logger.warning(f'Error while generating image from prompt: {description}: {e}')
+			await ctx.respond(f'Could not generate the image: {e}')
 
 	@discord.option(
 		"amount",
@@ -91,9 +89,8 @@ class ImageGenerator(OpenAI):
 		description="The size of the generated images",
 		choices=[256, 512, 1024]
 	)
-	async def variations(self, 
-		ctx, 
-		# image : str, # TODO - Check for image in reply or smth
+	async def variations(self,
+		ctx,
 		amount: int = 1,
 		size: int = 256
 		):
@@ -102,17 +99,15 @@ class ImageGenerator(OpenAI):
 		await ctx.defer()
 
 		try:
-			# buff = io.BytesIO()
 			img = ctx.author.display_avatar.with_format('png')
 			buff = io.BytesIO()
 			await img.save(buff)
 			data = await self.image_variations(buff, n=amount, size=size)
 
 			if len(data) == 0:
-				await ctx.respond('No image were generated, please try again')
+				await ctx.respond('No images were generated, please try again')
+				return
 
-			print(data)
-			
 			embeds = [{
 				"type": "rich",
 				"title": "Here's your image!" if amount == 1 else f"Here are your {amount} images!",
@@ -137,7 +132,7 @@ class ImageGenerator(OpenAI):
 			embeds = [discord.Embed.from_dict(e) for e in embeds]
 			await ctx.respond(embeds=embeds)
 		except Exception as e:
-			logger.warn(f'Error while generating image variation: {ctx.author}: {e}')
-			await ctx.respond('There has been an error generating the image')
+			logger.warning(f'Error while generating image variation: {ctx.author}: {e}')
+			await ctx.respond(str(e))
 
 module_class = ImageGenerator
