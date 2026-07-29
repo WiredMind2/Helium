@@ -51,7 +51,8 @@ class Moderation:
                     ctx,
                     user: discord.Member,
                     delay: str,
-                    reason: str = None
+                    reason: str = None,
+                    respond: bool = True
                     ):
         "Mute someone:\n > .ban @user (5sec/2h/5days/...)"
 
@@ -94,7 +95,8 @@ class Moderation:
 
         self.banned_list[user.id] = (length, reason)
 
-        await ctx.respond(f"{user.display_name}: **BANNED**{l_txt}{r_txt}")
+        if respond:
+            await ctx.respond(f"{user.display_name}: **BANNED**{l_txt}{r_txt}")
 
     async def block_role(self,
                          ctx,
@@ -117,7 +119,7 @@ class Moderation:
 
         coros = []
         for member in role.members:
-            c = self.block(ctx, member, delay, reason)
+            c = self.block(ctx, member, delay, reason, respond=False)
             coros.append(c)
 
         await asyncio.gather(*coros)
@@ -417,9 +419,10 @@ class Moderation:
             def check(e): return e.id != ctx.message.id
 
         try:
-            a = ctx.channel.purge(check=check, after=beginning)
-            b = msg.delete()
-            await asyncio.gather(a, b)
+            deleted_msgs, _ = await asyncio.gather(
+                ctx.channel.purge(check=check, after=beginning),
+                msg.delete(),
+            )
         except discord.Forbidden:
             await ctx.respond("I don't have the 'Manage messages' permission!")
             return
@@ -430,15 +433,29 @@ class Moderation:
 
         # TODO - discord.utils.format_dt()
         date_txt = beginning.strftime('%d %b %Y, %H:%M')
-        await ctx.channel.send(f'Purged all messages since {date_txt}')
+        count = len(deleted_msgs) if deleted_msgs else 0
+        await ctx.channel.send(f'Purged {count} messages since {date_txt}')
 
     async def get_link(self,
                        ctx,
                        ):
         "Please invite Helium in your server!"
 
-        # TODO - discord.utils.oauth_url()
-        link = "https://discord.com/api/oauth2/authorize?client_id=720860720509485088&permissions=8&scope=bot"
+        perms = discord.Permissions(
+            send_messages=True,
+            embed_links=True,
+            attach_files=True,
+            read_message_history=True,
+            manage_messages=True,
+            manage_webhooks=True,
+            manage_nicknames=True,
+            add_reactions=True,
+        )
+        link = discord.utils.oauth_url(
+            720860720509485088,
+            permissions=perms,
+            scopes=('bot',),
+        )
         await ctx.respond(f'Use this link to add me to your server! \n {link}')
 
     async def set_status(self, msg, *args):
