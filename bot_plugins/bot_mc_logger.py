@@ -149,8 +149,7 @@ class Minecraft:
 def remote_process(webhook):
 	cmd_file_path = "./start_mc_logger." + ('sh' if sys.platform.startswith('linux') else 'bat')
 	cmd_file_path = os.path.abspath(cmd_file_path)
-	cmd_file_path += ' ' + webhook
-	subprocess.run(cmd_file_path, shell=True)
+	subprocess.run([cmd_file_path, webhook], shell=False)
 
 
 module_class = Minecraft
