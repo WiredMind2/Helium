@@ -85,7 +85,7 @@ class Bot_Events:
             await self.process_application_commands(interaction)
         except Exception as e:
             ctx = await self.get_application_context(interaction)
-            logger.error('Error: Unknown error: {e}')
+            logger.error('Error: Unknown error: %s', e, exc_info=True)
             await ctx.respond('An error occured!')
 
         if interaction.type == discord.InteractionType.application_command:
@@ -131,7 +131,7 @@ class Bot_Events:
         await ctx.respond('Sorry, an error happened...')
 
     @event('on_command_error')
-    async def on_application_command_error(self, ctx, e):
+    async def on_command_error(self, ctx, e):
         logger.error(
             f'Error on command - guild: {ctx.guild.name} / channel: {ctx.channel.name} / msg: {ctx.message.content} / command: {ctx.command.qualified_name}: {type(e)} / {str(e)}')
         await ctx.respond('Sorry, an error happened...')
@@ -372,7 +372,7 @@ class Bot_Events:
         logger.info(
             f'{member.display_name} just joined the guild {member.guild.name}!')
 
-    @event('on_reaction_remove')
+    @event('on_member_remove')
     async def on_member_remove(self, member):
         logger.info(
             f'{member.display_name} just left the guild {member.guild.name}!')
