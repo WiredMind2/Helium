@@ -7,7 +7,15 @@ import time
 
 import aiohttp
 sys.path.append(os.path.dirname(os.path.dirname(__file__)))
-from token_secret import CHAT_GPT_API_KEY
+
+def _load_openai_api_key():
+	key = os.environ.get('OPENAI_API_KEY')
+	if key:
+		return key
+	from token_secret import CHAT_GPT_API_KEY
+	return CHAT_GPT_API_KEY
+
+CHAT_GPT_API_KEY = _load_openai_api_key()
 
 class OpenAI:
 	def initialize(self):

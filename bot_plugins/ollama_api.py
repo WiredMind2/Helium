@@ -10,7 +10,6 @@ class Ollama:
 	def initialize(self):
 		self.client = AsyncClient()
 		self.MODEL = 'llama3:instruct'
-		self.BAD_MODEL = 'wizard-vicuna-uncensored'
 
 	async def start_server(self):
 		print('Started Ollama server')
@@ -39,9 +38,6 @@ class Ollama:
 		response = await self.client.chat(model=self.MODEL, messages=messages)
 		message = response['message']['content']
 		if self.match_refusal(message):
-			print('-> Refused to answer, switching to the bad guy')
-			response = await self.client.chat(model=self.BAD_MODEL, messages=messages)
-
-			message = response['message']['content']
+			return {'text': "I'm not able to help with that request."}
 
 		return {'text': message}
