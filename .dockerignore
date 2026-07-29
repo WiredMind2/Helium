@@ -1,0 +1,20 @@
+# Build context exclusions (OPS-002)
+.git
+.gitignore
+.worktrees/
+venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*.code-workspace
+.cursor/
+
+logs/
+bot_settings/
+token_secret.py
+.env
+.env.*
+
+# Local / audit artifacts
+docs/audit/
+.big/

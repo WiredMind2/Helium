@@ -26,7 +26,7 @@ class CustomFormatter(logging.Formatter):
 			logging.CRITICAL: self.bold_red,
 		}
 
-		use_cols = sys.platform.startswith('linux')
+		use_cols = sys.platform.startswith('linux') and sys.stdout.isatty()
 
 		for lvl, col in lvls.items():
 			if use_cols and fmt is not None:
@@ -34,29 +34,12 @@ class CustomFormatter(logging.Formatter):
 				fmt = fmt.replace('%(levelname)s', col + '%(levelname)s' + self.reset)
 			self.fmts[lvl] = logging.Formatter(fmt, *args, **kwargs)
 
-		# self.FORMATS = {
-		# 	logging.DEBUG: self.grey + self.fmt + self.reset,
-		# 	logging.INFO: self.blue + self.fmt + self.reset,
-		# 	logging.WARNING: self.yellow + self.fmt + self.reset,
-		# 	logging.ERROR: self.red + self.fmt + self.reset,
-		# 	logging.CRITICAL: self.bold_red + self.fmt + self.reset
-		# }
-
 	def format(self, record):
-		# log_fmt = self.FORMATS.get(record.levelno)
-		# formatter = logging.Formatter(log_fmt)
 		formatter = self.fmts.get(record.levelno)
-
 		return formatter.format(record)
 
 def setup_logs():
-	# Logging setup
-	if not os.path.exists('logs'):
-		os.mkdir('logs')
-
-	# log_file = f'logs/helium_{datetime.now().isoformat()}.log'
-	log_file = 'logs/helium.log'
-
+	"""Configure logging. OPS-006: default file+log; set HELIUM_LOG_FILE= for stdout-only (Docker)."""
 	logger = logging.getLogger('helium_logger')
 	logger.setLevel(logging.DEBUG)
 	format_args = {
@@ -64,10 +47,17 @@ def setup_logs():
 		'datefmt': '%H:%M:%S'
 	}
 
-	ch = logging.StreamHandler(sys.stdout)
-	ch.setFormatter(CustomFormatter(**format_args))
-	logger.addHandler(ch)
+	if not logger.handlers:
+		ch = logging.StreamHandler(sys.stdout)
+		ch.setFormatter(CustomFormatter(**format_args))
+		logger.addHandler(ch)
 
-	fh = logging.handlers.RotatingFileHandler(log_file, maxBytes=(1048576*5), backupCount=7, encoding='utf-8')
-	fh.setFormatter(logging.Formatter(**format_args))
-	logger.addHandler(fh)
+	log_file = os.environ.get('HELIUM_LOG_FILE', 'logs/helium.log')
+	if log_file:
+		if not os.path.exists('logs'):
+			os.mkdir('logs')
+		fh = logging.handlers.RotatingFileHandler(
+			log_file, maxBytes=(1048576 * 5), backupCount=7, encoding='utf-8'
+		)
+		fh.setFormatter(logging.Formatter(**format_args))
+		logger.addHandler(fh)
