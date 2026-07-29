@@ -1,10 +1,14 @@
 import asyncio
 import logging
+from collections.abc import Callable
+from typing import Any, TypeVar
 
 from discord.ext import commands
 from discord.ext.bridge import BridgeApplicationContext, BridgeExtContext, BridgeContext
 
 logger = logging.getLogger('helium_logger')
+
+F = TypeVar('F', bound=Callable[..., Any])
 
 class MappingError(Exception):
 	pass
@@ -35,7 +39,7 @@ class CustomContext(commands.Context):
 
 
 class CustomInteraction:
-	def __init__(self, ctx):
+	def __init__(self, ctx: CustomContext) -> None:
 		self.ctx = ctx
 
 	@property
@@ -85,7 +89,7 @@ class CustomBridgeApplicationContext(BridgeApplicationContext):
 
 		await self.respond(*args, **kwargs)
 
-def custom_check(predicate, func=None):
+def custom_check(predicate: Callable[[BridgeContext], bool], func: F | None = None) -> F | Callable[[F], F]:
 	# Custom commands.check implementation
 	# commands.check
 	def decorator(func):

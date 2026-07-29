@@ -9,6 +9,8 @@ import logging
 import os
 import shutil
 import tempfile
+from typing import Any
+
 import aiohttp
 import discord
 from discord.ext import bridge, commands
@@ -18,7 +20,7 @@ from discord.ext import bridge, commands
 # commands that omit ``self`` still pass internal validation. This is fragile across
 # py-cord upgrades — lock the dependency version and document in README (Unit 6).
 # Long-term: upstream fix or a thin registration wrapper instead of patching globals.
-def _check_required_params(self, params):
+def _check_required_params(self, params: dict[str, Any]) -> Any:
     params = iter(params.items())
     # required_params = (
     #     ["self", "context"]
@@ -189,7 +191,10 @@ class Bot(bridge.Bot, bot_events.Bot_Events, *bot_plugins.plugins):
     async def get_context(self, message, *, cls=classes.CustomBridgeExtContext):
         return await super().get_context(message, cls=cls)
 
-    def is_admin(self, member):
+    def is_admin(self, member: discord.Member | discord.User | int) -> bool:
+        if isinstance(member, int):
+            return hasattr(self, 'admin') and member == self.admin
+
         # Member is guild owner
         if isinstance(member, discord.Member) and member.id == member.guild.owner_id:
             return True
@@ -269,7 +274,7 @@ class Bot(bridge.Bot, bot_events.Bot_Events, *bot_plugins.plugins):
         self.save_settings()
         await bridge.Bot.close(self)
 
-    def _normalize_settings(self, data):
+    def _normalize_settings(self, data: dict[str, Any]) -> dict[str, Any]:
         if 'user_levels' in data and isinstance(data['user_levels'], dict):
             data['user_levels'] = {
                 int(uid): xp for uid, xp in data['user_levels'].items()
@@ -397,7 +402,7 @@ class Bot(bridge.Bot, bot_events.Bot_Events, *bot_plugins.plugins):
         self.save_settings()
 
 
-def _load_discord_token():
+def _load_discord_token() -> str:
     token = os.environ.get('DISCORD_TOKEN')
     if token:
         return token
@@ -405,7 +410,7 @@ def _load_discord_token():
     return helium
 
 
-def _load_super_admin_id():
+def _load_super_admin_id() -> int:
     admin = os.environ.get('HELIUM_SUPER_ADMIN')
     if admin is not None:
         return int(admin)
