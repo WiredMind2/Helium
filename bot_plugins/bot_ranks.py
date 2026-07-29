@@ -4,6 +4,7 @@ import asyncio
 import io
 import json
 import logging
+import os
 from math import sqrt
 
 import discord
@@ -270,18 +271,34 @@ class Role_Management():
 		img.show()
 
 	@classmethod
+	def resolve_font_path(cls, fontname="comicbd.ttf"):
+		bundled = os.path.join(os.path.dirname(__file__), 'ranks', 'fonts', fontname)
+		if os.path.isfile(bundled):
+			return bundled
+		if os.path.isfile(fontname):
+			return fontname
+		dejavu = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
+		if os.path.isfile(dejavu):
+			return dejavu
+		return None
+
+	@classmethod
 	def get_fontsize(self, fontname, txt, size, factor):
+		font_path = self.resolve_font_path(fontname)
+		if font_path is None:
+			return ImageFont.load_default()
+
 		max_x, max_y = (size[0] * factor[0], size[1] * factor[1])
 		fontsize = 1
-		font = ImageFont.truetype(fontname, fontsize)
+		font = ImageFont.truetype(font_path, fontsize)
 		txt_size = font.getsize(txt)
 		while txt_size[0] < max_x and txt_size[1] < max_y:
 			fontsize += 1
-			font = ImageFont.truetype(fontname, fontsize)
+			font = ImageFont.truetype(font_path, fontsize)
 			txt_size = font.getsize(txt)
 		
-		font = ImageFont.truetype(fontname, fontsize-1) # Don't get out of bounds
-		a = font.getsize(txt)
+		font = ImageFont.truetype(font_path, fontsize-1) # Don't get out of bounds
+		font.getsize(txt)
 		return font
 	
 	@classmethod
