@@ -8,7 +8,7 @@
 **Ownership**: `bot_plugins/**`, manifest/registry, `helium.py`
 **Criteria** (subset):
 - See `.big/state.md` acceptance criteria for units 5 scope per implement plan
-**Open / blurry**: (none)
-**Last commit**: none
-**Agent ids**: 
-**Iterations**: 0 / 5
+**Open / blurry**: ARCH-002 full mixin elimination deferred (documented in IMPLEMENTATION-STATUS.md)
+**Last commit**: `ed4c7cd`
+**Agent ids**: worker unit-5
+**Iterations**: 1 / 5
