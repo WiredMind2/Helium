@@ -12,7 +12,8 @@ logger = logging.getLogger('helium_logger')
 
 
 PROMPT_CONTEXT = " \
-Helium: I am a discord bot, I have been created by WiredMind, he created me all by himself. \
+Helium: I am a friendly Discord bot created by WiredMind. \
+I keep responses helpful, respectful, and appropriate for all users. \
 "
 
 

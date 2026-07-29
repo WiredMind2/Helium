@@ -13,6 +13,18 @@ from classes import CustomContext, MappingError
 
 logger = logging.getLogger('helium_logger')
 
+_DISCORD_TOKEN_RE = re.compile(r'[MN][A-Za-z\d]{23,}\.[\w-]{6}\.[\w-]{27,}')
+_MAX_LOG_CONTENT_LEN = 120
+
+
+def _sanitize_log_content(content):
+    if not content:
+        return content
+    redacted = _DISCORD_TOKEN_RE.sub('[REDACTED_TOKEN]', content)
+    if len(redacted) > _MAX_LOG_CONTENT_LEN:
+        return redacted[:_MAX_LOG_CONTENT_LEN] + '…'
+    return redacted
+
 # Decorator for command events execution
 async_decorator = True
 if async_decorator:
@@ -172,7 +184,7 @@ class Bot_Events:
                 ):
                     await msg.delete()
                     logger.info(
-                        f'DELETED - {msg.author.display_name}: {msg.content}')
+                        f'DELETED - {msg.author.display_name}: {_sanitize_log_content(msg.content)}')
                     return False
                 else:
                     logger.log('Unknown message type:', msg.type)
@@ -186,13 +198,13 @@ class Bot_Events:
         if msg.channel.type in (discord.ChannelType.private, discord.ChannelType.group):
             if msg.channel.recipient is not None:
                 logger.info(
-                    f'{msg.channel.recipient.display_name}\'s DMs - {msg.author.display_name}: {msg.content}')
+                    f'{msg.channel.recipient.display_name}\'s DMs - {msg.author.display_name}: {_sanitize_log_content(msg.content)}')
             else:
                 logger.info(
-                    f'Unidentified DMChannel, id {msg.channel.id} - {msg.author.display_name}: {msg.content}')
+                    f'Unidentified DMChannel, id {msg.channel.id} - {msg.author.display_name}: {_sanitize_log_content(msg.content)}')
         else:
             logger.info(
-                f'{msg.guild.name} / {msg.channel.name} - {msg.author.display_name}: {msg.content}')
+                f'{msg.guild.name} / {msg.channel.name} - {msg.author.display_name}: {_sanitize_log_content(msg.content)}')
 
     async def on_message_cmds(self, msg):
         # Not used

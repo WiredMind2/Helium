@@ -223,6 +223,10 @@ class Random:
 		):
 		"Try to kill someone, but you might get killed yourself!: \n > .kill @user"
 
+		if not self.is_admin(ctx.author) and not ctx.author.guild_permissions.manage_messages:
+			await ctx.respond('You need Manage Messages permission to use this command!')
+			return
+
 		delay = time.time() + 3*60 # 3min
 
 		if target.id == ctx.author.id:
@@ -244,6 +248,10 @@ class Random:
 		ctx
 		):
 		"Kill yourself: \n > .suicide"
+
+		if not self.is_admin(ctx.author) and not ctx.author.guild_permissions.manage_messages:
+			await ctx.respond('You need Manage Messages permission to use this command!')
+			return
 
 		delay = time.time() + 3*60 # 3min
 
