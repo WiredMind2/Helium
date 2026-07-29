@@ -1,10 +1,14 @@
 import asyncio
 import logging
+from collections.abc import Callable
+from typing import Any, TypeVar
 
 from discord.ext import commands
 from discord.ext.bridge import BridgeApplicationContext, BridgeExtContext, BridgeContext
 
 logger = logging.getLogger('helium_logger')
+
+F = TypeVar('F', bound=Callable[..., Any])
 
 class MappingError(Exception):
 	pass
@@ -35,7 +39,7 @@ class CustomContext(commands.Context):
 
 
 class CustomInteraction:
-	def __init__(self, ctx):
+	def __init__(self, ctx: CustomContext) -> None:
 		self.ctx = ctx
 
 	@property
@@ -59,7 +63,7 @@ class CustomBridgeExtContext(BridgeExtContext):
 		# Replace the command msg with the response
 		a = self.message.delete()
 		b = self.send(*args, **kwargs)
-		asyncio.gather(a, b)
+		await asyncio.gather(a, b)  # QUAL-004
 	
 	async def hidden(self, *args, **kwargs):
 		# Respond with a temporary message and set timeout on command
@@ -68,14 +72,14 @@ class CustomBridgeExtContext(BridgeExtContext):
 		
 		a = self.respond(*args, **kwargs)
 		b = self.message.edit(delete_after=kwargs['delete_after'])
-		asyncio.gather(a, b)
+		await asyncio.gather(a, b)  # QUAL-004
 
 class CustomBridgeApplicationContext(BridgeApplicationContext):
 	async def replace(self, *args, **kwargs):
 		# Delete the interaction and send the response
 		a = self.delete()
 		b = self.send(*args, **kwargs)
-		asyncio.gather(a, b)
+		await asyncio.gather(a, b)  # QUAL-004
 	
 	async def hidden(self, *args, **kwargs):
 		# Respond with a ephemeral message
@@ -85,13 +89,13 @@ class CustomBridgeApplicationContext(BridgeApplicationContext):
 
 		await self.respond(*args, **kwargs)
 
-def custom_check(predicate, func=None):
+def custom_check(predicate: Callable[[BridgeContext], bool], func: F | None = None) -> F | Callable[[F], F]:
 	# Custom commands.check implementation
 	# commands.check
 	def decorator(func):
 		async def wrapper(*args, **kwargs):
 			if 'ctx' in kwargs:
-				ctx = kwargs.get(ctx) # No need for type checking, we won't find anything else anyway
+				ctx = kwargs.get('ctx') # No need for type checking, we won't find anything else anyway
 			elif len(args) == 0:
 				logger.error(f'Function {func} was ran with no args? (ctx not found)')
 				return

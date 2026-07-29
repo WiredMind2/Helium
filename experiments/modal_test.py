@@ -1,3 +1,8 @@
+"""Experimental modal/button UI demo — requires HELIUM_TEST_TOKEN, not production."""
+
+import os
+import sys
+
 import discord
 from discord.ext import commands
 from discord.ui import InputText, Modal
@@ -72,10 +77,15 @@ class MyView(discord.ui.View):
 
 @bot.slash_command(name="modaltest2", guild_ids=[724303646443044995])
 async def modaltest(ctx):
-    """Shows an example of modals being invoked"""# from an interaction component (e.g. a button or select menu)"""
+    """Shows an example of modals being invoked from an interaction component."""
 
     view = MyView()
     await ctx.send("Click Button, Receive Modal", view=view)
 
-from token_secret import *
-bot.run(helium)
+
+if __name__ == '__main__':
+    token = os.environ.get('HELIUM_TEST_TOKEN')
+    if not token:
+        print('Set HELIUM_TEST_TOKEN to run this experiment (not production DISCORD_TOKEN).')
+        sys.exit(1)
+    bot.run(token)

@@ -7,194 +7,162 @@ import time
 
 import aiohttp
 sys.path.append(os.path.dirname(os.path.dirname(__file__)))
-from token_secret import CHAT_GPT_API_KEY
+
+DEFAULT_CHAT_MODEL = "gpt-4o-mini"
+DEFAULT_IMAGE_MODEL = "dall-e-3"
+
+
+def _get_openai_api_key():
+	return os.environ.get("CHAT_GPT_API_KEY") or os.environ.get("OPENAI_API_KEY") or _import_token_secret()
+
+
+def _import_token_secret():
+	try:
+		from token_secret import CHAT_GPT_API_KEY
+		return CHAT_GPT_API_KEY
+	except ImportError:
+		return None
+
 
 class OpenAI:
 	def initialize(self):
-		
-		# Queues for batching:
-		self.prompts_queue = []
+		self.api_key = _get_openai_api_key()
+		if not self.api_key:
+			raise RuntimeError(
+				"OpenAI API key is not set. Provide CHAT_GPT_API_KEY or OPENAI_API_KEY, "
+				"or define CHAT_GPT_API_KEY in token_secret.py."
+			)
 
-		# Rate limiting
+		self.chat_model = os.environ.get("OPENAI_CHAT_MODEL", DEFAULT_CHAT_MODEL)
+		self.image_model = os.environ.get("OPENAI_IMAGE_MODEL", DEFAULT_IMAGE_MODEL)
+
+		self.prompts_queue = []
 		self.last_requests = {
-			'completions': {'requests': [], 'rate_limit': 20},
-			'images': {'requests': [], 'rate_limit': 50},
+			'chat/completions': {'requests': [], 'rate_limit': 20},
+			'images/generations': {'requests': [], 'rate_limit': 50},
 		}
 
 	async def api_request(self, method, endpoint, json=None, data=None):
-		BASE_URL = "https://api.openai.com/v1/"
-
-		url = BASE_URL + endpoint
+		url = f"https://api.openai.com/v1/{endpoint}"
 
 		headers = {
 			'Content-Type': 'application/json',
-			'Authorization': f"Bearer {CHAT_GPT_API_KEY}"
+			'Authorization': f"Bearer {self.api_key}"
 		}
-		
+
 		await self.get_session()
-		
+
 		if method == 'GET':
 			async with self.session.get(url, headers=headers) as r:
-				data = await r.json()
-		elif method == 'POST':
+				return await r.json()
+		if method == 'POST':
 			if data is not None:
 				del headers['Content-Type']
-
 			async with self.session.post(url, headers=headers, json=json, data=data) as r:
-				data = await r.json()
-		else:
-			print(f'Invalid method: {method}')
-			return None
+				return await r.json()
 
-		return data
+		raise ValueError(f'Invalid method: {method}')
 
 	async def rate_limit(self, endpoint):
-		endpoint = endpoint.split('/')[0]
+		bucket = endpoint.split('/')[0]
+		if bucket == 'chat':
+			bucket = 'chat/completions'
+		elif bucket == 'images':
+			bucket = 'images/generations'
+
 		now = time.time()
-		while len(self.last_requests[endpoint]['requests']) > 0 and self.last_requests[endpoint]['requests'][0] < now - 60:
-			self.last_requests[endpoint]['requests'].pop(0)
-		
-		while len(self.last_requests[endpoint]['requests']) > self.last_requests[endpoint]['rate_limit']:
-			last = self.last_requests[endpoint]['requests'].pop(0)
+		while len(self.last_requests[bucket]['requests']) > 0 and self.last_requests[bucket]['requests'][0] < now - 60:
+			self.last_requests[bucket]['requests'].pop(0)
+
+		while len(self.last_requests[bucket]['requests']) > self.last_requests[bucket]['rate_limit']:
+			last = self.last_requests[bucket]['requests'].pop(0)
 			await asyncio.sleep(last + 60 - now)
 
-	# Completions
 	async def run_completions(self):
-		# Respect rate limits
 		if len(self.prompts_queue) == 0:
 			return
-		
-		endpoint = 'completions'
-		await self.rate_limit(endpoint)
 
+		endpoint = 'chat/completions'
+		await self.rate_limit(endpoint)
 		self.last_requests[endpoint]['requests'].append(time.time())
 
 		queues, prompts = [], []
 		for q, p in self.prompts_queue:
 			queues.append(q)
 			prompts.append(p)
-
 		self.prompts_queue = []
 
 		data = {
-			'model': 'text-davinci-003',
-			'prompt': prompts,
-			'max_tokens': 2000
+			'model': self.chat_model,
+			'messages': [{'role': 'user', 'content': p} for p in prompts],
+			'max_tokens': 2000,
 		}
 
 		r = await self.api_request('POST', endpoint, json=data)
-		if r.get('error', None):
-			if r['error']['code'] == 'insufficient_quota':
-				# Out of tokens
-				queues[c['index']].put(OpenAiError.INSUFFICIENT_TOKEN)
+		if r.get('error'):
+			err = r['error']
+			if err.get('code') == 'insufficient_quota':
+				for que in queues:
+					await que.put(OpenAiError.INSUFFICIENT_TOKEN)
 				return
+			for que in queues:
+				await que.put({'error': err.get('message', 'OpenAI API error'), 'text': None})
+			return
 
-		choices = sorted(r['choices'], key=lambda c: c['index'])
+		choices = sorted(r.get('choices', []), key=lambda c: c['index'])
+		for i, c in enumerate(choices):
+			text = c.get('message', {}).get('content', '')
+			await queues[i].put({'error': None, 'text': text})
 
-		for c in choices:
-			await queues[c['index']].put(c)
-	
 	async def completion(self, prompt):
 		que = asyncio.Queue(1)
 		self.prompts_queue.append((que, prompt))
 		await self.run_completions()
 		c = await que.get()
 		if c == OpenAiError.INSUFFICIENT_TOKEN:
-			return {'error':'Sorry, but I now have to pay in order to bring back Helium\'s chatbot.\nPlease consider donating if you wish to bring it back!'}
+			return {
+				'error': "Sorry, but I now have to pay in order to bring back Helium's chatbot.\n"
+				"Please consider donating if you wish to bring it back!",
+				'text': None,
+			}
 		return c
 
-	
-	# Images
+	def _map_image_size(self, size):
+		"""Map legacy square sizes to DALL-E 3 supported dimensions."""
+		if size in (256, 512, 1024):
+			return '1024x1024'
+		if size in ('1024x1024', '1792x1024', '1024x1792'):
+			return size
+		raise ValueError('Size must be one of 256, 512, 1024 (mapped to 1024x1024 for DALL-E 3)')
+
 	async def image_prompt(self, prompt, n=1, size=256):
-		# Respect rate limits
-
-		if size not in (256, 512, 1024):
-			raise ValueError('Size must be one of 256, 512, 1024')
-
-		endpoint = 'images/generations'
-		await self.rate_limit(endpoint)
-
-		for _ in range(n):
-			self.last_requests[endpoint.split('/')[0]]['requests'].append(time.time())
-
-		queues, prompts = [], []
-		for q, p in self.prompts_queue:
-			queues.append(q)
-			prompts.append(p)
-
-		self.prompts_queue = []
-
-		data = {
-			'prompt': prompt,
-			'n': n,
-			'size': f'{size}x{size}',
-			'response_format': 'url'
-		}
-
-		r = await self.api_request('POST', endpoint, json=data)
-		return r['data']
-	
-	async def image_variations(self, image, n=1, size=256):
-		# Respect rate limits
-
-		if size not in (256, 512, 1024):
-			raise ValueError(f'Size must be one of 256, 512, 1024, not {size}')
-
 		if n < 1 or n > 10:
 			raise ValueError(f'n must be between 1 and 10, not {n}')
 
-		endpoint = 'images/variations'
+		mapped_size = self._map_image_size(size)
+		endpoint = 'images/generations'
 		await self.rate_limit(endpoint)
-
-		for _ in range(n):
-			self.last_requests[endpoint.split('/')[0]]['requests'].append(time.time())
-
-		queues, prompts = [], []
-		for q, p in self.prompts_queue:
-			queues.append(q)
-			prompts.append(p)
-
-		self.prompts_queue = []
+		self.last_requests[endpoint]['requests'].append(time.time())
 
 		data = {
-			'image': image,
-			'n': str(n),
-			'size': f'{256}x{256}',
-			'response_format': 'url'
+			'model': self.image_model,
+			'prompt': prompt,
+			'n': n,
+			'size': mapped_size,
+			'response_format': 'url',
 		}
 
-		r = await self.api_request('POST', endpoint, data=data)
-		return r['data']
+		r = await self.api_request('POST', endpoint, json=data)
+		if r.get('error'):
+			raise RuntimeError(r['error'].get('message', 'OpenAI image API error'))
+		return r.get('data', [])
+
+	async def image_variations(self, image, n=1, size=256):
+		raise RuntimeError(
+			'Image variations are no longer supported by OpenAI for new API keys. '
+			'Use `.create_image` with a text prompt instead.'
+		)
 
 
 class OpenAiError(enum.Enum):
 	INSUFFICIENT_TOKEN = 1
-
-
-if __name__ == '__main__':
-	async def func():
-		BASE_URL = "https://api.openai.com/v1/"
-
-		endpoint = 'images/variations'
-		url = BASE_URL + endpoint
-
-		headers = {
-			'Authorization': f"Bearer {CHAT_GPT_API_KEY}"
-		}
-
-		
-		
-		with open('img.png', 'rb') as image:
-			data = {
-				'image': image,
-				'n': '5',
-				'size': f'{256}x{256}',
-				'response_format': 'url'
-			}
-			async with aiohttp.ClientSession() as session:
-				async with session.post(url, headers=headers, data=data) as response:
-					data = await response.json()
-				
-					pass
-	
-	asyncio.run(func())

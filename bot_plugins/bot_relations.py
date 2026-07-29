@@ -52,10 +52,6 @@ class Relations:
 		author_id = author.id
 		user_id = user.id
 
-		self.marry_requests = {int(k):v for k,v in self.marry_requests.items()} # Json can't convert keys back to int ?
-		self.married_users = {int(k):v for k,v in self.married_users.items()}
-
-
 		if user_id in self.married_users.get(author_id, []):
 			await ctx.respond(f'You two are already married!')
 			return
@@ -179,8 +175,6 @@ class Relations:
 		author_id = author.id
 		user_id = user.id
 
-		self.married_users = {int(k):v for k,v in self.married_users.items()}
-
 		if author_id == user_id:
 			await ctx.respond(f"You can't dump yourself!")
 
@@ -207,15 +201,13 @@ class Relations:
 			await ctx.respond('Only the bot\'s admin can use this command!')
 			return
 
-		self.marry_requests = {int(k):v for k,v in self.marry_requests.items()} # Json can't convert keys back to int ?
-		self.married_users = {int(k):v for k,v in self.married_users.items()}
 		target_id = target.id
 		
 		count = 0
 		try:
 			members = ctx.guild.fetch_members()
 		except discord.HTTPException as e:
-			logger.warn(f'Error on mary_all(): {e}')
+			logger.warning(f'Error on mary_all(): {e}')
 			await ctx.respond('Error')
 			return
 
@@ -267,10 +259,6 @@ class Relations:
 		author = ctx.author
 		author_id = author.id
 		user_id = user.id
-
-		self.adopt_requests = {int(k):v for k,v in self.adopt_requests.items()} # Json can't convert keys back to int ?
-		self.adopted_users = {int(k):v for k,v in self.adopted_users.items()}
-
 
 		if answer is None:
 			if user_id == self.adopted_users.get(author_id, None):
@@ -358,7 +346,6 @@ class Relations:
 
 		data = {}
 		for child, parent in self.adopted_users.items():
-			child = int(child) # Weird json thing
 			if parent not in data:
 				data[parent] = [child]
 			else:
@@ -405,8 +392,6 @@ class Relations:
 		parent = ctx.author
 		parent_id = parent.id
 		child_id = user.id
-
-		self.adopted_users = {int(k):v for k,v in self.adopted_users.items()}
 
 		if parent_id == child_id:
 			await ctx.respond(f"You can't get rid of yourself!")

@@ -1,7 +1,12 @@
 **/__pycache__/
 **/logs/
-*start_mc_logger.*
+start_mc_logger.local.*
 
 token_secret.py
 *.code-workspace
 bot_settings
+
+# HYGIENE-003
+.worktrees/
+venv/
+.venv/

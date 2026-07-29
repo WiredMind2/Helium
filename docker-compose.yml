@@ -1,0 +1,26 @@
+services:
+  helium:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      TZ: UTC
+      PYTHONUNBUFFERED: "1"
+      # OPS-006: stdout-only logging in containers (set HELIUM_LOG_FILE to enable a file)
+      HELIUM_LOG_FILE: ""
+      # Secrets via .env (OPS-003): DISCORD_TOKEN, GROQ_API_KEY, CHAT_GPT_API_KEY, etc.
+      # Optional: GROQ_MODEL, OPENAI_CHAT_MODEL, OPENAI_IMAGE_MODEL
+    volumes:
+      - ./logs:/app/logs
+      - ./bot_settings:/app/bot_settings
+    stop_grace_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+        reservations:
+          memory: 128M
+    # OPS-010: no HTTP health endpoint — monitor via container logs / Discord ready events.
+    # Example: docker compose logs -f helium | grep -i ready
