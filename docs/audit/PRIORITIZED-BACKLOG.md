@@ -2,7 +2,7 @@
 
 Ordered for a follow-up **implement** `/big` run. P0 items first (none), then P1 by theme (bugs → data → security → deps → features), then P2 grouped by theme.
 
-**Totals in backlog**: 0 P0, 17 P1, 38 P2
+**Totals in backlog**: 0 P0, 17 P1, 45 P2 (P3–P4 in section files only)
 
 ---
 
