@@ -102,7 +102,7 @@ class Minecraft:
 					sock.connect(self.sock_addr)
 				sock.sendall(bytes(data, encoding='utf-8'))
 			except Exception as e:
-				logger.warn(f'Error on log_msg: {e}')
+				logger.warning(f'Error on log_msg: {e}')
 			finally:
 				sock.close()
 
@@ -133,7 +133,7 @@ class Minecraft:
 				self.start_remote_process(webhook.url)
 				sock.connect(self.sock_addr)
 			except Exception as e:
-				logger.warn(f'Error on start_mc_log: {e}')
+				logger.warning(f'Error on start_mc_log: {e}')
 		finally:
 			sock.close()
 
@@ -156,7 +156,7 @@ class Minecraft:
 			sock.connect(self.sock_addr)
 			sock.sendall(bytes(data, encoding='utf-8'))
 		except Exception as e:
-			logger.warn(f'Error on stop_mc_log: {e}')
+			logger.warning(f'Error on stop_mc_log: {e}')
 		finally:
 			sock.close()
 

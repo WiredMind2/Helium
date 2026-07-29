@@ -1,21 +1,24 @@
 
 import asyncio
+import logging
 import os
 import sys
 import time
 from ollama import AsyncClient
 
+logger = logging.getLogger('helium_logger')
+
 
 class Ollama:
 	def initialize(self):
 		self.client = AsyncClient()
-		self.MODEL = 'llama3:instruct'
+		self.MODEL = os.environ.get('HELIUM_OLLAMA_MODEL', 'llama3:instruct')
 
 	async def start_server(self):
-		print('Started Ollama server')
+		logger.info('Started Ollama server')
 		proc = await asyncio.create_subprocess_exec('ollama', 'serve', stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
 		returncode = await proc.wait()
-		print('Ollama server stopped.  Return code = %d' % returncode)
+		logger.info('Ollama server stopped (return code=%d)', returncode)
 
 	def match_refusal(self, answer):
 		texts = [

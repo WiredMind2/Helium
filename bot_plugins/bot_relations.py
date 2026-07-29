@@ -207,7 +207,7 @@ class Relations:
 		try:
 			members = ctx.guild.fetch_members()
 		except discord.HTTPException as e:
-			logger.warn(f'Error on mary_all(): {e}')
+			logger.warning(f'Error on mary_all(): {e}')
 			await ctx.respond('Error')
 			return
 

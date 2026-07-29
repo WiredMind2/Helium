@@ -86,7 +86,7 @@ Use `docker stop` (not `kill -9`) so the process can flush settings.
 
 ## Architecture note: SlashCommand patch (ARCH-003)
 
-`helium.py` monkey-patches `discord.commands.SlashCommand._check_required_params` so bridge/prefix callbacks that only take `context` pass py-cord’s internal validation. This is **fragile across py-cord upgrades** — keep `py-cord` pinned in `requirements.lock` and re-test after bumps. Long-term: upstream fix or a thin registration wrapper instead of patching globals.
+`helium.py` monkey-patches `discord.commands.SlashCommand._check_required_params` so bridge/prefix callbacks that only take `context` pass py-cord's internal validation. This is **fragile across py-cord upgrades** — keep `py-cord` pinned in `requirements.lock` and re-test after bumps. Long-term: upstream fix or a thin registration wrapper instead of patching globals.
 
 ## Plugins
 
