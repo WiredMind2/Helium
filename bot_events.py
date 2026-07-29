@@ -4,6 +4,7 @@ import logging
 import re
 import time
 from inspect import signature
+
 import aiohttp
 
 import discord
@@ -17,7 +18,7 @@ _DISCORD_TOKEN_RE = re.compile(r'[MN][A-Za-z\d]{23,}\.[\w-]{6}\.[\w-]{27,}')
 _MAX_LOG_CONTENT_LEN = 120
 
 
-def _sanitize_log_content(content):
+def _sanitize_log_content(content: str | None) -> str | None:
     if not content:
         return content
     redacted = _DISCORD_TOKEN_RE.sub('[REDACTED_TOKEN]', content)
@@ -319,7 +320,7 @@ class Bot_Events:
 
         return val
 
-    def smart_split(self, txt, sep=" "):
+    def smart_split(self, txt: str, sep: str = " ") -> list[str]:
         out = []
         cur = ''
         in_quotes = False
