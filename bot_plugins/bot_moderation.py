@@ -532,8 +532,6 @@ class Moderation:
         await msg.channel.send("Bye!")
         await msg.channel.send("*Shutting down...*")
         await self.close()
-        # self.exit_handler()
-        exit()
 
 
 module_class = Moderation

@@ -1,15 +1,10 @@
-CHATBOT = "Groq"
-if CHATBOT == "OpenAI":
-	from .openai_api import OpenAI
-	MANAGER = OpenAI
-elif CHATBOT == "Groq":
-	from .groq_api import Groq
-	MANAGER = Groq
- 
-import discord
+import os
 import logging
-logger = logging.getLogger('helium_logger')
 
+import discord
+from discord.commands import Option
+
+logger = logging.getLogger('helium_logger')
 
 PROMPT_CONTEXT = " \
 Helium: I am a friendly Discord bot created by WiredMind. \
@@ -17,11 +12,31 @@ I keep responses helpful, respectful, and appropriate for all users. \
 "
 
 
-class Chatbot(MANAGER):
+def _create_llm_provider():
+	"""Factory for chatbot LLM backends (ARCH-009 / PLUGIN-001)."""
+	provider = os.environ.get('HELIUM_CHATBOT_PROVIDER', 'Groq').strip().lower()
+	if provider == 'openai':
+		from .openai_api import OpenAI
+		return OpenAI()
+	if provider == 'groq':
+		from .groq_api import Groq
+		return Groq()
+	if provider == 'ollama':
+		from .ollama_api import Ollama
+		return Ollama()
+	raise ValueError(
+		f'Unknown HELIUM_CHATBOT_PROVIDER={provider!r}; use OpenAI, Groq, or Ollama'
+	)
+
+
+class Chatbot:
 	"""Chatbot: chatbot"""
 
 	def initialize(self):
-		super().initialize()
+		if not hasattr(self, 'llm') or self.llm is None:
+			self.llm = _create_llm_provider()
+		self.llm.initialize()
+
 		txt_cmds = {
 			self.chat_channel: ['chat_channel'],
 		}
@@ -116,10 +131,7 @@ class Chatbot(MANAGER):
 				'\n'.join(map(lambda m: f'{m.author.display_name}: {filter_mention(m.content)}',
 						  conv)) + f'\n{msg.author.display_name}: {filtered}\n{msg.guild.me.display_name}: '
 
-			# self.prompts_queue.append((msg, prompt))
-			# await self.run_completions()
-
-			c = await self.completion(prompt)
+			c = await self.llm.completion(prompt)
 
 			if c['error'] is not None:
 				answer = c['error']

@@ -14,7 +14,10 @@ import discord
 from discord.ext import bridge, commands
 
 
-# Required fix - Prevents lots of error for commands without parameters
+# ARCH-003: Monkey-patch py-cord SlashCommand._check_required_params so bridge/prefix
+# commands that omit ``self`` still pass internal validation. This is fragile across
+# py-cord upgrades — lock the dependency version and document in README (Unit 6).
+# Long-term: upstream fix or a thin registration wrapper instead of patching globals.
 def _check_required_params(self, params):
     params = iter(params.items())
     # required_params = (
@@ -246,9 +249,25 @@ class Bot(bridge.Bot, bot_events.Bot_Events, *bot_plugins.plugins):
         if close:
             if self.session is not None and self.session.closed is False:
                 await self.session.close()
+            self.session = None
         else:
             if self.session is None or self.session.closed is True:
-                self.session = aiohttp.ClientSession()
+                timeout = aiohttp.ClientTimeout(total=60)
+                self.session = aiohttp.ClientSession(timeout=timeout)
+        return self.session
+
+    async def close(self):
+        """Graceful shutdown: HTTP session, MC logger subprocess, then discord client."""
+        if self.session is not None and not self.session.closed:
+            await self.session.close()
+            self.session = None
+
+        cleanup = getattr(self, 'cleanup_mc_logger', None)
+        if callable(cleanup):
+            cleanup()
+
+        self.save_settings()
+        await bridge.Bot.close(self)
 
     def _normalize_settings(self, data):
         if 'user_levels' in data and isinstance(data['user_levels'], dict):
@@ -267,6 +286,20 @@ class Bot(bridge.Bot, bot_events.Bot_Events, *bot_plugins.plugins):
                     reaction['role'] = int(reaction['role'])
                 choices[int(mid)] = choice
             data['choices_data'] = choices
+
+        for key in ('married_users', 'marry_requests', 'adopted_users', 'adopt_requests'):
+            if key not in data or not isinstance(data[key], dict):
+                continue
+            normalized = {}
+            for raw_key, value in data[key].items():
+                kid = int(raw_key)
+                if isinstance(value, list):
+                    normalized[kid] = [int(v) for v in value]
+                elif isinstance(value, (int, str)):
+                    normalized[kid] = int(value)
+                else:
+                    normalized[kid] = value
+            data[key] = normalized
 
         return data
 

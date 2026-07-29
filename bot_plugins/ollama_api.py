@@ -31,7 +31,15 @@ class Ollama:
 		return False
 
 	# Completions
-	async def completion(self, messages):
+	async def completion(self, prompt):
+		"""Bridge-style API matching Groq/OpenAI plugins (prompt string)."""
+		messages = [{"role": "user", "content": prompt}]
+		result = await self.completion_messages(messages)
+		if isinstance(result, dict) and result.get('text'):
+			return {'error': None, 'text': result['text']}
+		return {'error': 'Ollama returned no text', 'text': None}
+
+	async def completion_messages(self, messages):
 		# if prompt.startswith('/'):
 		# 	prompt = prompt[1:]
 
