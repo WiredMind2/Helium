@@ -185,8 +185,18 @@ class Minecraft:
 
 
 def remote_process(webhook):
-	cmd_file_path = "./start_mc_logger." + ('sh' if sys.platform.startswith('linux') else 'bat')
-	cmd_file_path = os.path.abspath(cmd_file_path)
+	script = os.environ.get('HELIUM_MC_LOGGER_SCRIPT')
+	if script:
+		cmd_file_path = os.path.abspath(script)
+	else:
+		ext = 'sh' if sys.platform.startswith('linux') else 'bat'
+		cmd_file_path = os.path.abspath(f'./start_mc_logger.{ext}')
+	if not os.path.isfile(cmd_file_path):
+		logger.error(
+			'MC logger script not found at %s — set HELIUM_MC_LOGGER_SCRIPT',
+			cmd_file_path,
+		)
+		return
 	subprocess.run([cmd_file_path, webhook], shell=False)
 
 

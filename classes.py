@@ -59,7 +59,7 @@ class CustomBridgeExtContext(BridgeExtContext):
 		# Replace the command msg with the response
 		a = self.message.delete()
 		b = self.send(*args, **kwargs)
-		await asyncio.gather(a, b)
+		await asyncio.gather(a, b)  # QUAL-004
 	
 	async def hidden(self, *args, **kwargs):
 		# Respond with a temporary message and set timeout on command
@@ -68,14 +68,14 @@ class CustomBridgeExtContext(BridgeExtContext):
 		
 		a = self.respond(*args, **kwargs)
 		b = self.message.edit(delete_after=kwargs['delete_after'])
-		await asyncio.gather(a, b)
+		await asyncio.gather(a, b)  # QUAL-004
 
 class CustomBridgeApplicationContext(BridgeApplicationContext):
 	async def replace(self, *args, **kwargs):
 		# Delete the interaction and send the response
 		a = self.delete()
 		b = self.send(*args, **kwargs)
-		await asyncio.gather(a, b)
+		await asyncio.gather(a, b)  # QUAL-004
 	
 	async def hidden(self, *args, **kwargs):
 		# Respond with a ephemeral message

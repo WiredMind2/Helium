@@ -1,5 +1,7 @@
 # Discord_bot.py misc module
 
+import time
+
 import discord
 from discord.ext import commands
 
@@ -7,6 +9,10 @@ import asyncio
 import random
 import logging
 logger = logging.getLogger('helium_logger')
+
+SPAM_MAX_AMOUNT = 20
+SPAM_MIN_DELAY = 1
+SPAM_COOLDOWN_SECONDS = 30
 
 
 class Misc:
@@ -38,6 +44,7 @@ class Misc:
             self.parrot_list = []
 
         self.spam_stop_ids = set()
+        self._spam_cooldowns = {}
 
         return txt_cmds, None, user_cmds, msg_cmds
 
@@ -106,6 +113,35 @@ class Misc:
         if len(content) == 0:
             await ctx.respond('You need to specify a message to spam!')
             return
+
+        if amount < 1:
+            await ctx.respond('Amount must be at least 1.')
+            return
+
+        if amount > SPAM_MAX_AMOUNT:
+            await ctx.respond(
+                f'Amount capped at {SPAM_MAX_AMOUNT} messages to avoid rate limits.'
+            )
+            amount = SPAM_MAX_AMOUNT
+
+        if delay < SPAM_MIN_DELAY:
+            delay = SPAM_MIN_DELAY
+
+        if not self.is_admin(ctx.author):
+            perms = getattr(ctx.author, 'guild_permissions', None)
+            if perms is None or not perms.manage_messages:
+                await ctx.respond(
+                    'You need Manage Messages permission (or be bot admin) to use spam.'
+                )
+                return
+
+            now = time.monotonic()
+            last = self._spam_cooldowns.get(ctx.author.id, 0)
+            if now - last < SPAM_COOLDOWN_SECONDS:
+                wait = int(SPAM_COOLDOWN_SECONDS - (now - last)) + 1
+                await ctx.respond(f'Please wait {wait}s before using spam again.')
+                return
+            self._spam_cooldowns[ctx.author.id] = now
 
         replacements = {
             '@here': '@​here',
