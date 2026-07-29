@@ -53,7 +53,7 @@ class Random:
 		):
 		"If you have troubles making a decision:\n > .choose pasta pizza"
 		# TODO
-		args += choices.split()
+		args = choices.split()
 		if len(args) == 0:
 			await ctx.respond('I choose nothing?')
 			return

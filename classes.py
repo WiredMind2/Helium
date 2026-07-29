@@ -59,7 +59,7 @@ class CustomBridgeExtContext(BridgeExtContext):
 		# Replace the command msg with the response
 		a = self.message.delete()
 		b = self.send(*args, **kwargs)
-		asyncio.gather(a, b)
+		await asyncio.gather(a, b)
 	
 	async def hidden(self, *args, **kwargs):
 		# Respond with a temporary message and set timeout on command
@@ -68,14 +68,14 @@ class CustomBridgeExtContext(BridgeExtContext):
 		
 		a = self.respond(*args, **kwargs)
 		b = self.message.edit(delete_after=kwargs['delete_after'])
-		asyncio.gather(a, b)
+		await asyncio.gather(a, b)
 
 class CustomBridgeApplicationContext(BridgeApplicationContext):
 	async def replace(self, *args, **kwargs):
 		# Delete the interaction and send the response
 		a = self.delete()
 		b = self.send(*args, **kwargs)
-		asyncio.gather(a, b)
+		await asyncio.gather(a, b)
 	
 	async def hidden(self, *args, **kwargs):
 		# Respond with a ephemeral message
@@ -91,7 +91,7 @@ def custom_check(predicate, func=None):
 	def decorator(func):
 		async def wrapper(*args, **kwargs):
 			if 'ctx' in kwargs:
-				ctx = kwargs.get(ctx) # No need for type checking, we won't find anything else anyway
+				ctx = kwargs.get('ctx') # No need for type checking, we won't find anything else anyway
 			elif len(args) == 0:
 				logger.error(f'Function {func} was ran with no args? (ctx not found)')
 				return
