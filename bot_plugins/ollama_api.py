@@ -1,0 +1,47 @@
+
+import asyncio
+import os
+import sys
+import time
+from ollama import AsyncClient
+
+
+class Ollama:
+	def initialize(self):
+		self.client = AsyncClient()
+		self.MODEL = 'llama3:instruct'
+		self.BAD_MODEL = 'wizard-vicuna-uncensored'
+
+	async def start_server(self):
+		print('Started Ollama server')
+		proc = await asyncio.create_subprocess_exec('ollama', 'serve', stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
+		returncode = await proc.wait()
+		print('Ollama server stopped.  Return code = %d' % returncode)
+
+	def match_refusal(self, answer):
+		texts = [
+			'I cannot provide', 
+			'I cannot engage in aggressive behavior',
+			'I cannot engage in abusive behavior',
+			'I cannot generate content that is ',
+			'I cannot continue this conversation'
+		]
+		for text in texts:
+			if answer.startswith(text):
+				return True
+		return False
+
+	# Completions
+	async def completion(self, messages):
+		# if prompt.startswith('/'):
+		# 	prompt = prompt[1:]
+
+		response = await self.client.chat(model=self.MODEL, messages=messages)
+		message = response['message']['content']
+		if self.match_refusal(message):
+			print('-> Refused to answer, switching to the bad guy')
+			response = await self.client.chat(model=self.BAD_MODEL, messages=messages)
+
+			message = response['message']['content']
+
+		return {'text': message}

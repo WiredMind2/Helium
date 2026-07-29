@@ -5,3 +5,7 @@
 token_secret.py
 *.code-workspace
 bot_settings
+
+# HYGIENE-003
+.worktrees/
+venv/
