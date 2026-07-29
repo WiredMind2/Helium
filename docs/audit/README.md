@@ -13,7 +13,7 @@ Helium is a feature-rich py-cord **bridge** bot with ~15 plugins (moderation, ra
 
 Docker artifacts exist locally but were untracked at audit time. Secrets correctly use gitignored `token_secret.py` but Docker bind-mounts and import-star patterns increase exposure risk.
 
-**Finding totals**: **0 P0**, **17 P1**, **38 P2**, **22 P3**, **9 P4** (see section summaries).
+**Finding totals**: **0 P0**, **17 P1**, **45 P2**, **24 P3**, **9 P4** (95 findings across section files).
 
 **Recommended next phase**: Execute [PRIORITIZED-BACKLOG.md](./PRIORITIZED-BACKLOG.md) starting with quick bug fixes (QUAL-004, QUAL-005), persistence (ARCH-005), dependency declaration (STACK-002), then tests/CI (TEST-001, TEST-002).
 
