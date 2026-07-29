@@ -139,7 +139,7 @@ class Bot(bridge.Bot, bot_events.Bot_Events, *bot_plugins.plugins):
                     try:
                         self.add_bridge_command(cmd)
                     except Exception as e:
-                        logger.warn(
+                        logger.warning(
                             f'Error while registering bridge command: {kwargs} - {type(e)} - {e}')
                 else:
                     # if admin_only:
@@ -152,7 +152,7 @@ class Bot(bridge.Bot, bot_events.Bot_Events, *bot_plugins.plugins):
                     try:
                         self.add_command(cmd)
                     except Exception as e:
-                        logger.warn(
+                        logger.warning(
                             'Error while registering prefix command:', kwargs, type(e), e)
 
             self.txt_cmds |= p_txt_cmds
@@ -162,7 +162,7 @@ class Bot(bridge.Bot, bot_events.Bot_Events, *bot_plugins.plugins):
                 try:
                     self.add_application_command(cmd)
                 except Exception as e:
-                    logger.warn(
+                    logger.warning(
                         f'Error while registering user command: {kwargs} - {type(e)} - {e}')
                     
             
@@ -171,7 +171,7 @@ class Bot(bridge.Bot, bot_events.Bot_Events, *bot_plugins.plugins):
                 try:
                     self.add_application_command(cmd)
                 except Exception as e:
-                    logger.warn(
+                    logger.warning(
                         f'Error while registering user command: {kwargs} - {type(e)} - {e}')
 
             if events:

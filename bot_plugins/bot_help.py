@@ -32,7 +32,7 @@ class Help:
                 if pagegroup is not None:
                     help_pages.append(pagegroup)
             except Exception as e:
-                logger.warn(f'Error on help, module {p}: {e}')
+                logger.warning(f'Error on help, module {p}: {e}')
 
         if ctx.channel.type in (discord.ChannelType.private, discord.ChannelType.group):
             target_message = 'Here is the bot\'s help!'

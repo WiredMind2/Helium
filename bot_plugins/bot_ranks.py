@@ -327,7 +327,7 @@ class Role_Management():
 		
 		if new_rank is None:
 			# User lvl < 0??
-			logger.warn('Negative level??')
+			logger.warning('Negative level??')
 			return
 
 		new_rank_id = role_data.ranks_ids.get(new_rank, None) # Get the closest existing rank for the required lvl
@@ -339,7 +339,7 @@ class Role_Management():
 		
 		if new_rank_id is None:
 			# No rank <= lvl
-			logger.warn('No rank found!')
+			logger.warning('No rank found!')
 			return
 
 		to_remove = []
@@ -365,7 +365,7 @@ class Role_Management():
 		try:
 			await asyncio.gather(*tasks)
 		except discord.Forbidden:
-			logger.warn(f'Forbidden for user: {member.display_name}')
+			logger.warning(f'Forbidden for user: {member.display_name}')
 		else:
 			if add_role:
 				logger.info(f'{new_role.name}: {member.display_name}, removed: {[r.name for r in to_remove]}')
@@ -478,7 +478,7 @@ class Role_Management():
 			try:
 				await asyncio.gather(*tasks)
 			except discord.Forbidden:
-				logger.warn(f'Forbidden for user: {user.display_name}')
+				logger.warning(f'Forbidden for user: {user.display_name}')
 			else:
 				if add_role:
 					logger.info(f'{new_role.name}: {user.display_name}, removed: {[r.name for r in to_remove]}')
@@ -580,7 +580,7 @@ class Role_Management():
 				
 				await role.edit(**kwargs)
 			except discord.Forbidden as e:
-				logger.warn(f'Forbidden for role: {role.name} - {e}')
+				logger.warning(f'Forbidden for role: {role.name} - {e}')
 			except discord.HTTPException as e:
 				logger.error(f'Error for role: {role.name}, {e}')
 			else:

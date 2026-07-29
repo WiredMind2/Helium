@@ -330,7 +330,7 @@ class Moderation:
             logger.error(e)
             await ctx.respond("I don't have the 'Manage Nicknames' permission!")
         except Exception as e:
-            logger.warn(f'Error while renaming {user.display_name}: {e}')
+            logger.warning(f'Error while renaming {user.display_name}: {e}')
             await ctx.respond('Error')
         else:
             if name is None:
@@ -354,7 +354,7 @@ class Moderation:
                 logger.error(e)
                 # await ctx.respond("I don't have the 'Manage Nicknames' permission!")
             except Exception as e:
-                logger.warn(f'Error while renaming {user.display_name}: {e}')
+                logger.warning(f'Error while renaming {user.display_name}: {e}')
                 # await ctx.respond('Error')
 
         if not self.is_admin(ctx.author):
@@ -427,7 +427,7 @@ class Moderation:
             await ctx.respond("I don't have the 'Manage messages' permission!")
             return
         except discord.HTTPException as e:
-            logger.warn(f"Error while purging the messages: {e}")
+            logger.warning(f"Error while purging the messages: {e}")
             await ctx.respond("Error while purging the messages")
             return
 

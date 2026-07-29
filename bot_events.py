@@ -3,14 +3,11 @@ import logging
 # import logging.handlers
 import re
 import time
-from inspect import signature
 
 import aiohttp
 
 import discord
 from discord.ext import commands
-
-from classes import CustomContext, MappingError
 
 logger = logging.getLogger('helium_logger')
 
@@ -206,119 +203,6 @@ class Bot_Events:
         else:
             logger.info(
                 f'{msg.guild.name} / {msg.channel.name} - {msg.author.display_name}: {_sanitize_log_content(msg.content)}')
-
-    async def on_message_cmds(self, msg):
-        # Not used
-        cmd = self.smart_split(msg.content[len(self.prefix):])
-
-        if cmd[0] in self.cmds:
-            logger.info(
-                f'{msg.author.display_name} used the command: {msg.content}')
-            f = self.cmds[cmd[0]]
-
-            args = cmd[1:]
-            ctx = await self.get_context(msg, cls=CustomContext)
-            await self.invoke(ctx)
-            sig = signature(f)
-            kwargs = {}
-
-            params = iter(sig.parameters.items())
-            for k, p in params:
-                if p.annotation == discord.Context:
-                    kwargs[k] = ctx
-
-                else:
-                    if len(args) != 0:
-                        arg = args.pop(0)
-                    else:
-                        arg = None
-                    try:
-                        kwargs[k] = await self.format_arg(ctx, arg, p.annotation)
-                    except MappingError as e:
-                        await ctx.respond(e)
-                        return
-
-                    # logger.info(await commands.run_converters(ctx, ))
-                    # logger.info(p.annotation, dir(p.annotation), p.annotation.converter, p.annotation.input_type)
-
-            # At least one parameter and args not yet parsed
-            if len(sig.parameters) > 0 and len(args) > 0:
-                arg = arg + ' ' + ' '.join(args)
-                try:
-                    kwargs[k] = await self.format_arg(ctx, arg, p.annotation)
-                except MappingError as e:
-                    await ctx.respond(e)
-                    return
-
-            await f(**kwargs)
-
-        else:
-            logger.info(
-                f'{msg.author.display_name} used an unknown command: {cmd[0]}')
-
-    async def format_arg(self, ctx, arg, annotation):
-        def get_member(ctx, arg):
-            if arg is None:
-                return None
-
-            m = re.match(r'<@!?(\d{17,19})>', arg)
-            if m:
-                u_id = int(m.groups()[0])
-                return ctx.guild.get_member(u_id)
-
-            else:
-                logger.warn(
-                    f"Can't convert '{arg}' to discord.Member: {arg} - {m}")
-                raise MappingError(f"Can't convert '{arg}' to discord.Member")
-
-        format_map = {
-            3: lambda ctx, arg: arg,  # str
-            4: lambda ctx, arg: int(arg),  # int
-            5: lambda ctx, arg: arg.lower() in ('true', 't', '1', 'vrai', 'v', 'o', 'oui'),  # bool
-            6: commands.MemberConverter().convert,  # user / member
-            7: commands.GuildChannelConverter().convert,  # channel
-            8: commands.RoleConverter().convert,  # role
-            9: commands.ObjectConverter().convert,  # mentionable (user / role)
-            10: lambda ctx, arg: float(arg),  # float
-        }
-
-        input_type = annotation.input_type
-        hi, lo = annotation.max_value, annotation.min_value
-        required = annotation.required
-        choices = annotation.choices
-
-        if arg is None:
-            if not required:
-                return annotation.default
-            else:
-                raise MappingError(f"Field '{annotation.name}' is required")
-
-        try:
-            val = format_map[input_type.value](ctx, arg)
-        except Exception as e:
-            raise MappingError(str(e))
-            # raise MappingError(f"Can't convert '{arg}' to {input_type.name}")
-
-        if asyncio.iscoroutine(val):
-            val = await val
-
-        if val is None:
-            if not required:
-                return annotation.default
-            else:
-                raise MappingError(f"Field '{annotation.name}' is required")
-
-        if hi is not None and hi < val:
-            raise MappingError(f"{val} must be smaller than {hi}")
-
-        if lo is not None and lo > val:
-            raise MappingError(f"{val} must be higher than {lo}")
-
-        if len(choices) > 0 and val not in (c.value for c in choices):
-            raise MappingError(
-                f"Allowed values are: {'/'.join(map(lambda e: str(e.value), choices))} - (got {val})")
-
-        return val
 
     def smart_split(self, txt: str, sep: str = " ") -> list[str]:
         out = []

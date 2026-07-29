@@ -9,13 +9,13 @@
 
 ## Executive summary
 
-Helium is a feature-rich py-cord **bridge** bot with ~15 plugins (moderation, ranks, chatbot, MC logger, relations, etc.). The codebase is functional but carries **significant operational and quality debt**: unpinned dependencies, no tests or CI, JSON-file persistence with **data loss on restart** for XP and polls, several **confirmed runtime bugs** (`choose` command, async `gather` without `await`, wrong event decorator), and **security posture issues** (Administrator OAuth scope, webhook impersonation in bot mode, hardcoded super-admin ID, `shell=True` subprocess).
+Helium is a feature-rich py-cord **bridge** bot with ~15 plugins (moderation, ranks, chatbot, MC logger, relations, etc.). A full audit (95 findings) was completed on branch `big/full-codebase-audit`, then **implemented on `big/implement-audit-fixes`** (hub run, 2026-07-29).
 
-Docker artifacts exist locally but were untracked at audit time. Secrets correctly use gitignored `token_secret.py` but Docker bind-mounts and import-star patterns increase exposure risk.
+**Implementation outcome**: **93 findings closed**, **1 duplicate** (PLUGIN-016 = SEC-011), **2 deferred** (ARCH-002 full mixin elimination, ARCH-004 SQLite migration). Atomic JSON persistence, env-based secrets, pytest + CI, Docker hardening, P1 runtime bug fixes, and plugin architecture improvements are in place.
 
-**Finding totals**: **0 P0**, **17 P1**, **45 P2**, **24 P3**, **9 P4** (95 findings across section files).
+**Finding totals (original audit)**: **0 P0**, **17 P1**, **45 P2**, **24 P3**, **9 P4** (95 findings across section files).
 
-**Recommended next phase**: Execute [PRIORITIZED-BACKLOG.md](./PRIORITIZED-BACKLOG.md) starting with quick bug fixes (QUAL-004, QUAL-005), persistence (ARCH-005), dependency declaration (STACK-002), then tests/CI (TEST-001, TEST-002).
+**Status**: See [IMPLEMENTATION-STATUS.md](./IMPLEMENTATION-STATUS.md) for per-ID checklist. [PRIORITIZED-BACKLOG.md](./PRIORITIZED-BACKLOG.md) P0–P2 items marked DONE.
 
 ---
 
