@@ -7,6 +7,8 @@ import atexit
 import json
 import logging
 import os
+import shutil
+import tempfile
 import aiohttp
 import discord
 from discord.ext import bridge, commands
@@ -184,18 +186,16 @@ class Bot(bridge.Bot, bot_events.Bot_Events, *bot_plugins.plugins):
     async def get_context(self, message, *, cls=classes.CustomBridgeExtContext):
         return await super().get_context(message, cls=cls)
 
-    @classmethod
     def is_admin(self, member):
         # Member is guild owner
         if isinstance(member, discord.Member) and member.id == member.guild.owner_id:
             return True
 
-        if member.id == 309008287888834571:  # Will.I.Am has access EVERYWHERE
+        if hasattr(self, 'admin') and member.id == self.admin:
             return True
 
-        # role_count = len(member.guild.roles)
-        # if role_count > 0:
-        # 	return member.top_role.position == role_count-1 # Check if member has the highest possible role
+        if not isinstance(member, discord.Member):
+            return False
 
         perms = discord.Permissions.none()
         for role in member.roles:
@@ -206,9 +206,7 @@ class Bot(bridge.Bot, bot_events.Bot_Events, *bot_plugins.plugins):
 
         return False
 
-    @classmethod
     def admin_check(self, func=None):
-        # Bot.is_admin() decorator
         return classes.custom_check(lambda ctx: self.is_admin(ctx.message.author), func)
 
     async def get_webhook(self, channel):
@@ -252,15 +250,58 @@ class Bot(bridge.Bot, bot_events.Bot_Events, *bot_plugins.plugins):
             if self.session is None or self.session.closed is True:
                 self.session = aiohttp.ClientSession()
 
-    def import_settings(self):
-        if os.path.exists(self.settings_path):
-            try:
-                with open(self.settings_path, 'r') as f:
-                    data = json.load(f)
-                    for k, v in data.items():
-                        setattr(self, k, v)
-            except:
-                logger.error('Error while importing settings!')
+    def _normalize_settings(self, data):
+        if 'user_levels' in data and isinstance(data['user_levels'], dict):
+            data['user_levels'] = {
+                int(uid): xp for uid, xp in data['user_levels'].items()
+            }
+
+        if 'choices_data' in data and isinstance(data['choices_data'], dict):
+            choices = {}
+            for mid, choice in data['choices_data'].items():
+                choice = dict(choice)
+                choice['id'] = int(choice['id'])
+                choice['guild'] = int(choice['guild'])
+                choice['channel'] = int(choice['channel'])
+                for reaction in choice.get('reactions', []):
+                    reaction['role'] = int(reaction['role'])
+                choices[int(mid)] = choice
+            data['choices_data'] = choices
+
+        return data
+
+    def _restore_settings_backup(self):
+        backup_path = self.settings_path + '.bak'
+        if not os.path.exists(backup_path):
+            logger.error('No bot_settings backup available to restore')
+            return
+
+        try:
+            shutil.copy2(backup_path, self.settings_path)
+            logger.info('Restored bot_settings from backup')
+            self.import_settings(from_backup=True)
+        except OSError as e:
+            logger.error('Failed to restore bot_settings backup: %s', e)
+
+    def import_settings(self, from_backup=False):
+        if not os.path.exists(self.settings_path):
+            return
+
+        try:
+            with open(self.settings_path, 'r') as f:
+                data = json.load(f)
+        except json.JSONDecodeError as e:
+            logger.error('Corrupt bot_settings JSON: %s', e, exc_info=True)
+            if not from_backup:
+                self._restore_settings_backup()
+            return
+        except OSError as e:
+            logger.error('Error reading bot_settings: %s', e, exc_info=True)
+            return
+
+        data = self._normalize_settings(data)
+        for k, v in data.items():
+            setattr(self, k, v)
 
     def save_settings(self):
         if self.stopped is True:
@@ -277,15 +318,41 @@ class Bot(bridge.Bot, bot_events.Bot_Events, *bot_plugins.plugins):
             'adopted_users',
             'adopt_requests',
             'mc_log_channel',
-            'chat_channels'
+            'chat_channels',
+            'user_levels',
+            'choices_data',
         ]
 
         data = {}
         for k in keys:
-            data[k] = getattr(self, k)
+            if hasattr(self, k):
+                data[k] = getattr(self, k)
 
-        with open(self.settings_path, 'w') as f:
-            json.dump(data, f, indent=4)
+        settings_dir = os.path.dirname(self.settings_path) or '.'
+        if os.path.exists(self.settings_path):
+            try:
+                shutil.copy2(self.settings_path, self.settings_path + '.bak')
+            except OSError as e:
+                logger.warning('Could not back up bot_settings: %s', e)
+
+        fd, tmp_path = tempfile.mkstemp(
+            dir=settings_dir,
+            prefix='.bot_settings_',
+            suffix='.tmp',
+        )
+        try:
+            with os.fdopen(fd, 'w') as f:
+                json.dump(data, f, indent=4)
+            os.replace(tmp_path, self.settings_path)
+            try:
+                os.chmod(self.settings_path, 0o600)
+            except OSError as e:
+                logger.warning('Could not set bot_settings permissions: %s', e)
+        except OSError:
+            if os.path.exists(tmp_path):
+                os.unlink(tmp_path)
+            logger.error('Failed to save bot_settings', exc_info=True)
+            raise
 
         self.stopped = True
         logger.info('Saved settings!')
@@ -297,11 +364,25 @@ class Bot(bridge.Bot, bot_events.Bot_Events, *bot_plugins.plugins):
         self.save_settings()
 
 
-if __name__ == "__main__":
-    from token_secret import *
+def _load_discord_token():
+    token = os.environ.get('DISCORD_TOKEN')
+    if token:
+        return token
+    from token_secret import helium
+    return helium
 
-    token = helium
-    admin = will_i_am_id
+
+def _load_super_admin_id():
+    admin = os.environ.get('HELIUM_SUPER_ADMIN')
+    if admin is not None:
+        return int(admin)
+    from token_secret import will_i_am_id
+    return will_i_am_id
+
+
+if __name__ == "__main__":
+    token = _load_discord_token()
+    admin = _load_super_admin_id()
 
     logger.info('Starting Helium')
 

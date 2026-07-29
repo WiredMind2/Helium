@@ -29,6 +29,8 @@ class Levels:
 
 		if not hasattr(self, 'user_levels'):
 			self.user_levels = {}
+		elif self.user_levels:
+			logger.info('Restored XP data for %d members', len(self.user_levels))
 
 		return txt_cmds, events
 
